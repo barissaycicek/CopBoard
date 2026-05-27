@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>COPBOARD</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Background overlay elements -->
+    <div class="bg-layer"></div>
+    <div class="crt-overlay"></div>
+    <div class="scanlines"></div>
+
+    <!-- Splash Screen to handle browser interaction requirements (Fullscreen/Audio) -->
+    <div id="splash-screen">
+        <div class="splash-content">
+            <div class="glitch-text" data-text="COPBOARD">COPBOARD</div>
+            <div class="splash-hint">[ EKRANA TIKLAYARAK POLİS SUNUCUSUNA BAĞLAN ]</div>
+        </div>
+    </div>
+    
+    <!-- Intro Screen with Animation -->
+    <div id="intro-screen" class="hidden">
+        <div class="intro-content">
+            <div id="intro-text-1" class="intro-line"></div>
+            <div id="intro-text-2" class="intro-line"></div>
+            <div id="intro-input-container" class="hidden">
+                <div class="input-wrapper">
+                    <input type="text" id="player-name-input" maxlength="20" placeholder="İsminizi buraya yazın..." autocomplete="off">
+                    <span class="cursor">█</span>
+                </div>
+                <button id="btn-enter-server" class="intro-btn">SUNUCUYA GİR</button>
+            </div>
+        </div>
+        <button id="btn-skip-intro" class="skip-btn-intro">>> GEÇ</button>
+    </div>
+
+    <!-- The actual screen / monitor interface -->
+    <main class="monitor" id="monitor" style="display: none;">
+        
+        <header class="glitch-text" id="main-header" data-text="COPBOARD">COPBOARD</header>
+        <div class="agent-info" id="agent-display" style="display: none;"><span>[ MEMUR - <span id="agent-name">...</span> ]</span><button id="btn-edit-name" class="edit-btn" title="İsmi Düzenle"><svg viewBox="0 0 24 24" class="icon-tiny"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" fill="currentColor"/></svg></button></div>
+
+        <!-- Simplified Name Edit Modal -->
+        <div id="name-edit-modal" class="add-inventory-modal hidden">
+            <div class="modal-box" style="border-color: var(--neon-cyan); padding: 20px; width: 350px;">
+                <div class="modal-title" style="font-size: 1.2rem; margin-bottom: 20px;">MEMUR ADI GÜNCELLEME</div>
+                <input type="text" id="edit-name-input" maxlength="20" autocomplete="off" style="background: rgba(0,0,0,0.5); border: 1px solid var(--neon-cyan); color: var(--neon-cyan); padding: 10px; width: 100%; text-align: center; font-family: inherit; font-size: 1.1rem; margin-bottom: 20px; outline: none;">
+                <div class="modal-actions" style="gap: 15px;">
+                    <button class="skip-btn" id="btn-save-name" style="position: static;">KAYDET</button>
+                    <button class="skip-btn" id="btn-cancel-name" style="position: static;">İPTAL</button>
+                </div>
+            </div>
+        </div>
+        <!-- Reset Progress Confirmation Modal -->
+        <div id="reset-confirm-modal" class="add-inventory-modal hidden">
+            <div class="modal-box" style="border-color: var(--safety-orange); padding: 25px; width: 400px; box-shadow: 0 0 25px rgba(255, 158, 64, 0.2);">
+                <div class="modal-header" style="color: var(--safety-orange); font-size: 0.9rem; margin-bottom: 10px; letter-spacing: 2px;">/// HASSAS İŞLEM DETAYI ///</div>
+                <div class="modal-title" style="font-size: 1.3rem; margin-bottom: 20px; text-shadow: var(--orange-glow); color: var(--safety-orange);">TÜM İLERLEME SIFIRLANSIN MI?</div>
+                <p style="font-size: 0.85rem; line-height: 1.5; color: #aaeebb; margin-bottom: 25px; text-align: center; font-family: inherit;">
+                    Bu işlem tüm açtığınız sonları, zihin haritası geçmişini ve keşif oranınızı kalıcı olarak silecektir. Bu işlem geri alınamaz!
+                </p>
+                <div class="modal-actions" style="gap: 20px; justify-content: center;">
+                    <button class="skip-btn" id="btn-reset-confirm-yes" style="position: static; border-color: var(--safety-orange); color: var(--safety-orange);">EVET, SIFIRLA</button>
+                    <button class="skip-btn" id="btn-reset-confirm-no" style="position: static;">İPTAL ET</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="menu-container">
+            <!-- Box 1: Start -->
+            <div class="menu-box" id="box-start">
+                <button class="menu-row" id="btn-start">
+                    <div class="row-left">
+                        <svg class="icon" viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21" fill="currentColor"/></svg>
+                        <span>Oyunu Başlat</span>
+                    </div>
+                    <div class="row-right highlight-orange">
+                        [BAŞLAT]
+                    </div>
+                </button>
+            </div>
+
+            <!-- Box 2: Settings -->
+            <div class="menu-box settings-wrapper" id="settings-box">
+                <div class="chevron-arrow" id="settings-arrow">
+                    <svg viewBox="0 0 24 24"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z M7.41 14.59L12 19.17l4.59-4.58L18 16l-6 6-6-6 1.41-1.41z" fill="currentColor"/></svg>
+                </div>
+                <button class="menu-row" id="btn-settings">
+                    <div class="row-left">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.06-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.73,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.06,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.43-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.49-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z" fill="currentColor"/></svg>
+                        <span>Ayarlar</span>
+                    </div>
+                    <div class="row-right highlight-orange">
+                        [SETTINGS]
+                    </div>
+                </button>
+                
+                <div class="accordion" id="settings-accordion" style="display: none !important;">
+                    <button class="menu-row" id="btn-readme">
+                        <div class="row-left">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z" fill="currentColor"/></svg>
+                            <span>Öğretici</span>
+                        </div>
+                        <div class="row-right highlight-orange">
+                            [TUTORIAL]
+                        </div>
+                    </button>
+                    
+                    <div class="menu-row">
+                        <div class="row-left">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" fill="currentColor"/></svg>
+                            <span>Müzik Sesi</span>
+                        </div>
+                        <div class="row-right slider-right">
+                            <svg class="icon-small" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z" fill="currentColor"/></svg>
+                            <div class="custom-slider-container">
+                                <button class="vol-adjust-btn" id="music-minus">-</button>
+                                <div class="slider-wrapper">
+                                    <input type="range" id="music-vol" min="0" max="100" value="50" class="range-input">
+                                    <div class="slider-track" id="music-track"></div>
+                                </div>
+                                <button class="vol-adjust-btn" id="music-plus">+</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="menu-row">
+                        <div class="row-left">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z M14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z" fill="currentColor"/></svg>
+                            <span>Ses Efektleri</span>
+                        </div>
+                        <div class="row-right slider-right">
+                            <svg class="icon-small" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z M14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z" fill="currentColor"/></svg>
+                            <div class="custom-slider-container">
+                                <button class="vol-adjust-btn" id="sfx-minus">-</button>
+                                <div class="slider-wrapper">
+                                    <input type="range" id="sfx-vol" min="0" max="100" value="30" class="range-input">
+                                    <div class="slider-track" id="sfx-track"></div>
+                                </div>
+                                <button class="vol-adjust-btn" id="sfx-plus">+</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="menu-row">
+                        <div class="row-left">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M17 15h2V7c0-1.1-.9-2-2-2H9v2h8v8zM7 17V1H5v4H1v2h4v10c0 1.1.9 2 2 2h10v4h2v-4h4v-2H7z" fill="currentColor"/></svg>
+                            <span>Tam Ekran Aç/Kapat</span>
+                        </div>
+                        <div class="row-right toggle-group" id="toggle-border">
+                            <button class="toggle-btn state-ac">AÇ</button>
+                            <button class="toggle-btn state-kapat active">KAPAT</button>
+                        </div>
+                    </div>
+
+                    <div class="menu-row">
+                        <div class="row-left">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M11.83 9L15 12.16V12a3 3 0 0 0-3-3h-.17zm-4.3.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.3-3.8c4.28 0 8 2.65 9.72 6.5-.47 1.05-1.12 2-1.89 2.82l-1.46-1.46C18.97 12.43 19.5 11.26 19.5 10c-1.39-2.85-4.25-4.8-7.5-4.8-1.02 0-2 .19-2.92.52L10.5 4.2C11 4.07 11.5 4 12 4zM2.27 2.27L1 3.54l3.28 3.28C2.71 8.09 1.48 9.46.5 11c1.72 3.85 5.44 6.5 9.72 6.5 1.35 0 2.64-.26 3.84-.73l3.4 3.4 1.27-1.27L2.27 2.27z" fill="currentColor"/></svg>
+                            <span>Sansür <span class="highlight-orange" style="margin-left: 5px;">[SANSÜR]</span></span>
+                        </div>
+                        <div class="row-right toggle-group" id="toggle-censor">
+                            <button class="toggle-btn state-ac">AÇ</button>
+                            <button class="toggle-btn state-kapat active">KAPAT</button>
+                        </div>
+                    </div>
+
+                    <button class="menu-row" id="btn-credits">
+                        <div class="row-left">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" fill="currentColor"/></svg>
+                            <span>Yapımcılar</span>
+                        </div>
+                        <div class="row-right highlight-orange">
+                            [CREDITS]
+                        </div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Box 5: Case Archive -->
+            <div class="menu-box" id="box-case-archive">
+                <button class="menu-row" id="btn-case-archive">
+                    <div class="row-left">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z" fill="currentColor"/></svg>
+                        <span>Dava Arşivi & Şema</span>
+                    </div>
+                    <div class="row-right highlight-orange">
+                        [DAVA ARŞİVİ]
+                    </div>
+                </button>
+            </div>
+
+            <!-- Box 6: Reset Progress -->
+            <div class="menu-box" id="box-reset-progress">
+                <button class="menu-row" id="btn-reset-progress">
+                    <div class="row-left">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z" fill="currentColor"/></svg>
+                        <span>İlerlemeyi Sıfırla</span>
+                    </div>
+                    <div class="row-right highlight-orange">
+                        [SIFIRLA]
+                    </div>
+                </button>
+            </div>
+
+            <!-- Box 7: Resume Game (Pause Only) -->
+            <div class="menu-box" id="box-resume" style="display: none;">
+                <button class="menu-row" id="btn-resume">
+                    <div class="row-left">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+                        <span>Oyuna Dön</span>
+                    </div>
+                    <div class="row-right highlight-orange">
+                        [DEVAM]
+                    </div>
+                </button>
+            </div>
+
+            <!-- Box 3: Return to Main Menu (Pause Only) -->
+            <div class="menu-box" id="box-return-main" style="display: none;">
+                <button class="menu-row" id="btn-return-main">
+                    <div class="row-left">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="M21 11H6.83l3.58-3.59L9 6l-6 6 6 6 1.41-1.41L6.83 13H21v-2z" fill="currentColor"/></svg>
+                        <span>Ana Menüye Dön</span>
+                    </div>
+                    <div class="row-right highlight-orange">
+                        [ANAMENÜ]
+                    </div>
+                </button>
+            </div>
+
+            <!-- Box 4: Exit -->
+            <div class="menu-box" id="box-exit">
+                <button class="menu-row" id="btn-exit">
+                    <div class="row-left">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="M13 3h-2v10h2V3zm4.83 2.17l-1.42 1.42C17.99 7.86 19 9.81 19 12c0 3.87-3.13 7-7 7s-7-3.13-7-7c0-2.19 1.01-4.14 2.58-5.42L6.17 5.17C4.23 6.82 3 9.26 3 12c0 4.97 4.03 9 9 9s9-4.03 9-9c0-2.74-1.23-5.18-3.17-6.83z" fill="currentColor"/></svg>
+                        <span>Oyundan Çıkış</span>
+                    </div>
+                    <div class="row-right highlight-orange">
+                        [ÇIKIŞ]
+                    </div>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Story Selection / Wanted Board Interface -->
+    <section class="wanted-board hidden" id="wanted-board">
+        <div class="board-header">
+            <div class="board-title">/// VAKA / ARANANLAR PANOSU ///</div>
+            <div class="board-subtitle">İNCELENECEK HİKAYEYİ SEÇİN</div>
+        </div>
+
+        <div class="board-grid">
+            <!-- Wanted / Case Poster 1: Agah Bey Cinayeti -->
+            <div class="wanted-poster active-case" id="case-agah">
+                <div class="poster-pin"></div>
+                <div class="poster-top">
+                    <span class="stamp">WANTED</span>
+                    <span class="id">#82-AGAH</span>
+                </div>
+                <div class="poster-img-box">
+                    <img src="https://r.resimlink.com/pidT9W-.webp" alt="Agah Bey" class="poster-real-img">
+                </div>
+                <div class="poster-title">AGAH BEY CİNAYETİ</div>
+                <div class="poster-details">
+                    <div class="detail-row"><span>DURUM:</span> <span class="val highlight-orange">AÇIK DOSYA</span></div>
+                    <div class="detail-row"><span>GÖREVLİ:</span> <span class="val story-officer-name">...</span></div>
+                </div>
+                <div class="select-label">[ HİKAYEYİ İNCELE ]</div>
+            </div>
+
+            <!-- Classified / Locked Case 2 -->
+            <div class="wanted-poster locked-case">
+                <div class="poster-pin"></div>
+                <div class="poster-top">
+                    <span class="stamp classified">GİZLİ</span>
+                    <span class="id">#99-KAYIP</span>
+                </div>
+                <div class="poster-img-box">
+                    <div class="lock-icon">
+                        <svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z" fill="currentColor"/></svg>
+                    </div>
+                </div>
+                <div class="poster-title">KAYIP KONSOLOS</div>
+                <div class="poster-details">
+                    <div class="detail-row"><span>DURUM:</span> <span class="val">ERİŞİM YOK</span></div>
+                    <div class="detail-row"><span>GÖREVLİ:</span> <span class="val">BİLİNMİYOR</span></div>
+                </div>
+                <div class="select-label">[ KİLİTLİ ]</div>
+            </div>
+
+            <!-- Classified / Locked Case 3 -->
+            <div class="wanted-poster locked-case">
+                <div class="poster-pin"></div>
+                <div class="poster-top">
+                    <span class="stamp classified">GİZLİ</span>
+                    <span class="id">#00-SİBER</span>
+                </div>
+                <div class="poster-img-box">
+                    <div class="lock-icon">
+                        <svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z" fill="currentColor"/></svg>
+                    </div>
+                </div>
+                <div class="poster-title">SİBER PROTOKOL</div>
+                <div class="poster-details">
+                    <div class="detail-row"><span>DURUM:</span> <span class="val">YAKINDA</span></div>
+                    <div class="detail-row"><span>GÖREVLİ:</span> <span class="val">BİLİNMİYOR</span></div>
+                </div>
+                <div class="select-label">[ KİLİTLİ ]</div>
+            </div>
+        </div>
+
+        <div class="board-footer">
+            <button class="back-btn" id="btn-board-back">
+                <svg class="icon" viewBox="0 0 24 24" style="margin-right: 8px; vertical-align: middle;"><path d="M21 11H6.83l3.58-3.59L9 6l-6 6 6 6 1.41-1.41L6.83 13H21v-2z" fill="currentColor"/></svg>
+                ANA MENÜYE DÖN
+            </button>
+        </div>
+    </section>
+
+    <!-- Game Screen Interface -->
+    <section class="game-ui hidden" id="game-ui">
+        <!-- Main Case Card -->
+        <div class="case-card" id="case-card">
+            <div class="case-content" id="case-text"></div>
+            <button class="skip-btn hidden" id="btn-skip-text">>> GEÇ</button>
+        </div>
+
+        <!-- Choice Cards -->
+        <div class="choice-container" id="choice-container">
+            <div class="choice-card" id="choice-1" data-evidence="PIRINC_ANAHTAR">
+                <div class="choice-card-inner">
+                    <div class="choice-card-front">
+                        <div class="img-wrapper">
+                            <img src="assets/images/cards/card 1_choice a.webp" alt="Key">
+                        </div>
+                        <div class="tooltip">
+                            // SEÇENEK A<br>
+                            // AVUÇTAKİ ANAHTARI İNCELE.
+                        </div>
+                    </div>
+                    <div class="choice-card-back">
+                        <div class="analysis-text" id="analysis-text-1"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="choice-card" id="choice-2" data-evidence="KAHVE_FINCANI">
+                <div class="choice-card-inner">
+                    <div class="choice-card-front">
+                        <div class="img-wrapper">
+                            <img src="assets/images/cards/card 1_choice b.webp" alt="Coffee">
+                        </div>
+                        <div class="tooltip">
+                            // SEÇENEK B<br>
+                            // FİNCANDAKİ KAHVEYİ İNCELE.
+                        </div>
+                    </div>
+                    <div class="choice-card-back">
+                        <div class="analysis-text" id="analysis-text-2"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Proceed Button Container (Visible when choice is made) -->
+        <div id="proceed-container" class="hidden" style="margin-top: 30px; display: flex; justify-content: center; z-index: 100;">
+            <button id="btn-proceed" class="skip-btn" style="position: static; font-size: 1.1rem; padding: 10px 25px;">
+                DEVAM ET [ ENTER ]
+            </button>
+        </div>
+
+
+
+        <!-- Inventory Panel (Infinite Detective Notebook) -->
+        <div class="inventory-panel">
+            <div class="inventory-title" id="notebook-title">/// DEDEKTİF NOT DEFTERİ ///</div>
+            <div class="notebook-scroll" id="notebook-entries">
+                <!-- Log entries dynamically appended here -->
+            </div>
+            <div class="inventory-status" id="inventory-status">BEKLENİYOR...</div>
+            <button class="menu-btn hidden" id="btn-no-evidence" style="width: 100%; margin-top: 10px; font-size: 0.9rem; border-color: var(--safety-orange); color: var(--safety-orange); text-shadow: 0 0 5px var(--safety-orange); z-index: 10;">
+                <span class="bracket">[</span> ELİMDE BU DURUM İÇİN BİR KANIT YOK <span class="bracket">]</span>
+            </button>
+        </div>
+        <!-- Add to inventory modal -->
+        <div class="add-inventory-modal hidden" id="inventory-modal">
+            <div class="modal-box">
+                <div class="modal-header">KRİTİK VERİ TESPİT EDİLDİ</div>
+                <div class="modal-title">ENVANTERE EKLE?</div>
+                <div class="modal-actions">
+                    <button class="menu-btn" id="btn-add-yes"><span class="bracket">[</span> EVET <span class="bracket">]</span></button>
+                    <button class="menu-btn" id="btn-add-no"><span class="bracket">[</span> HAYIR <span class="bracket">]</span></button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Interrogation Transition Panel -->
+        <div id="interrogation-transition" class="hidden">
+            <div class="glitch-text" id="interrogation-msg"></div>
+            <button id="btn-go-interrogation" class="menu-btn hidden" style="opacity: 0; transition: opacity 0.8s ease-in-out;">
+                <span class="bracket">[</span> SORGU ODASINA GİT <span class="bracket">]</span>
+            </button>
+        </div>
+
+        <!-- Standalone Interrogation Module Viewport -->
+        <div id="interrogation-container" class="hidden">
+            <!-- Status Row (Focus & Diligence Bars) -->
+            <div class="interrogation-status-row">
+                <div class="focus-tracker">
+                    <span class="tracker-label">DEDEKTİF ODAK (İTİBAR)</span>
+                    <div class="focus-blocks" id="focus-blocks">
+                        <div class="focus-block filled"></div>
+                        <div class="focus-block filled"></div>
+                        <div class="focus-block filled"></div>
+                        <div class="focus-block filled"></div>
+                        <div class="focus-block filled"></div>
+                    </div>
+                </div>
+                <div class="diligence-tracker">
+                    <span class="tracker-label">ŞÜPHELİ DİRENÇ (DILIGENCE)</span>
+                    <div class="diligence-bar-container">
+                        <div class="diligence-bar" id="diligence-bar" style="width: 100%;"></div>
+                    </div>
+                    <span class="diligence-val" id="diligence-val">100/100</span>
+                </div>
+            </div>
+
+            <!-- Main Interrogation Board -->
+            <div class="interrogation-board">
+                <!-- Suspect Frame (Left) -->
+                <div class="suspect-frame">
+                    <div class="suspect-portrait-wrapper">
+                        <img id="suspect-portrait" src="" alt="Suspect">
+                        <div class="portrait-scanline"></div>
+                        <canvas id="parry-canvas" width="200" height="200"></canvas>
+                        <!-- Hit Zone ring target visual indicator -->
+                        <div class="parry-hit-zone hidden" id="parry-hit-zone">
+                            <div class="parry-target-circle"></div>
+                            <span class="parry-action-text">SAVUŞTUR! [SPACE]</span>
+                        </div>
+                    </div>
+                    <div class="suspect-name-tag" id="suspect-name">ŞÜPHELİ</div>
+                </div>
+
+                <!-- Dialogue Frame (Right) -->
+                <div class="dialogue-frame">
+                    <div class="dialogue-header">/// çapraz sorgulama ///</div>
+                    <div class="dialogue-text-container">
+                        <div class="dialogue-msg" id="interrogation-dialogue">Sorgulama başlatılıyor...</div>
+                        <div class="dialogue-commentary" id="interrogation-commentary"></div>
+                    </div>
+                    <div class="dialogue-actions" id="interrogation-actions">
+                        <button class="skip-btn hidden" id="btn-combo-submit" style="position: static; margin: 10px auto;">KANITLARI SUN</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Tutorial Modal -->
+    <div id="tutorial-overlay" class="hidden">
+        <div class="terminal-box tutorial-box">
+            <div class="terminal-header">TUTORIAL_SYS.TXT</div>
+            <div class="terminal-content" id="tutorial-text"></div>
+            <div class="terminal-footer">
+                <button class="skip-btn hidden" id="btn-skip-tutorial">>> GEÇ</button>
+                <button class="skip-btn" id="btn-close-tutorial">KAPAT</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Credits Modal -->
+    <div id="credits-overlay" class="hidden">
+        <div class="terminal-box credits-box">
+            <div class="terminal-header">CREDITS.TXT</div>
+            <div class="terminal-content" id="credits-text"></div>
+            <div class="terminal-footer">
+                <button class="skip-btn hidden" id="btn-skip-credits">>> GEÇ</button>
+                <button class="skip-btn" id="btn-close-credits">KAPAT</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Zihin Haritası (Mind Map) Overlay -->
+    <div id="mindmap-overlay" class="hidden">
+        <div class="mindmap-box">
+            <div class="mindmap-header">
+                <span>DEDEKTİF AKIŞ ŞEMASI (ZİHİN HARİTASI)</span>
+                <button id="btn-close-mindmap" class="skip-btn" style="position: static; padding: 5px 15px;">KAPAT</button>
+            </div>
+            <div class="mindmap-canvas-container" id="mindmap-container">
+                <svg id="mindmap-svg" width="1500" height="800"></svg>
+            </div>
+        </div>
+    </div>
+
+    <!-- Case Archive & Selection Flowchart Overlay -->
+    <div id="archive-overlay" class="hidden">
+        <div class="archive-box">
+            <div class="archive-header">
+                <span>DAVA ARŞİVİ & SEÇİM ŞEMASI</span>
+                <button id="btn-close-archive" class="skip-btn" style="position: static; padding: 5px 15px;">KAPAT</button>
+            </div>
+            <div class="archive-body">
+                <!-- Left Panel: Stats and Endings -->
+                <div class="archive-left-panel">
+                    <div class="archive-stats">
+                        <div class="stat-card">
+                            <span class="stat-label">GENEL İLERLEME</span>
+                            <span class="stat-value" id="archive-completion-val">0%</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-label">AÇILAN SONLAR</span>
+                            <span class="stat-value" id="archive-endings-val">0 / 6</span>
+                        </div>
+                    </div>
+                    <div class="archive-endings-section">
+                        <h3>DAVA SONLARI</h3>
+                        <div class="archive-endings-list" id="archive-endings-list">
+                            <!-- Populated dynamically via JS -->
+                        </div>
+                    </div>
+                </div>
+                <!-- Right Panel: Interactive Mind Map -->
+                <div class="archive-right-panel">
+                    <div class="archive-canvas-container" id="archive-canvas-container">
+                        <svg id="archive-svg" width="1500" height="800"></svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Zoom Overlay for Cards -->
+    <div id="card-zoom-overlay" class="hidden">
+        <div class="zoom-blur-bg"></div>
+        <img id="zoomed-card-img" src="" alt="Zoomed Card">
+        <div class="zoom-close-hint">KAPATMAK İÇİN TIKLAYIN</div>
+    </div>
+
+    <!-- Power down flash -->
+    <div id="power-flash"></div>
+
+    <script src="script.js"></script>
+</body>
+</html>
